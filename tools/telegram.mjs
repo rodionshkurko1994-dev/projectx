@@ -39,6 +39,7 @@ const caption = [
   esc(st.lead),
   '',
   `${dot} <b>Рейтинг довіри: ${st.score}/100</b> — ${esc(band)}`,
+  `🔎 <a href="${SITE}/news/${day.date}/${st.id}/">Повний розбір на сайті</a>`,
   '',
   `<a href="${CHANNEL_URL}">Project X</a>`
 ].join('\n');
