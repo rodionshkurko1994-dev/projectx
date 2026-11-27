@@ -26,17 +26,25 @@ const fontsCss = fs.readFileSync(path.join(ROOT, 'assets/fonts/fonts.css'), 'utf
   .replaceAll('url(/assets/fonts/', `url(file://${path.join(ROOT, 'assets/fonts')}/`);
 const OG_CSS = `html,body{margin:0;width:1200px;height:630px;overflow:hidden;background:#fafaf8}
 .cover{width:1200px!important;height:630px!important;aspect-ratio:auto!important;border-radius:0!important}
-.cover .ctitle{font-size:60px!important;line-height:1.1!important;-webkit-line-clamp:4!important}
+.cover .ctitle{font-size:64px!important;line-height:1.1!important;display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important;overflow-wrap:break-word;text-wrap:wrap!important}
 .cover .ct{padding:0 64px 56px!important}
 .cover .cat{font-size:22px!important;padding:8px 18px!important;left:56px!important;top:52px!important}
 .cover .site{font-size:20px!important;padding:9px 16px 9px 13px!important;right:56px!important;top:52px!important;gap:9px!important}
 .cover .site i{width:15px!important;height:15px!important}
 .cover .site i::before,.cover .site i::after{height:18px!important;width:3px!important}`;
 
+// Auto-fit: the whole headline must always be visible (images go to the Telegram channel).
+// Start big and shrink until the text fits below the chips and the X hub of the web, within the width.
+const FIT = `(async()=>{await document.fonts.ready;const t=document.querySelector('.ctitle');if(!t)return;
+const hub=document.querySelector('.cover svg circle[stroke-width="2.5"]');
+const top=Math.max(132,hub?hub.getBoundingClientRect().bottom+18:0);
+const maxH=630-56-top,maxW=t.clientWidth;let f=64;
+for(;f>=26;f-=2){t.style.setProperty('font-size',f+'px','important');if(t.scrollHeight<=maxH&&t.scrollWidth<=maxW)break;}
+document.documentElement.dataset.fit=f;})();`;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pxog-'));
 const shot = (html, out) => {
   const f = path.join(tmp, 'p.html');
-  fs.writeFileSync(f, `<!DOCTYPE html><html lang="uk"><head><meta charset="utf-8"><style>${fontsCss}\n${css}\n${OG_CSS}</style></head><body>${html}</body></html>`);
+  fs.writeFileSync(f, `<!DOCTYPE html><html lang="uk"><head><meta charset="utf-8"><style>${fontsCss}\n${css}\n${OG_CSS}</style></head><body>${html}<script>${FIT}</script></body></html>`);
   execFileSync(chrome, ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1',
     '--virtual-time-budget=3000', `--window-size=1200,630`, `--screenshot=${out}`, '--screenshot-quality=74', `file://${f}`], { stdio: 'ignore', timeout: 60000 });
 };
