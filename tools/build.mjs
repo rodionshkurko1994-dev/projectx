@@ -41,7 +41,8 @@ const ORG = {
   logo: { '@type': 'ImageObject', url: `${SITE}/logo.png`, width: 512, height: 512 },
   description: 'Щоденна перевірка 25 найпопулярніших новин України з рейтингом довіри.',
   publishingPrinciples: `${SITE}/method/`, verificationFactCheckingPolicy: `${SITE}/method/`,
-  actionableFeedbackPolicy: `${SITE}/method/`, inLanguage: 'uk', areaServed: 'UA'
+  actionableFeedbackPolicy: `${SITE}/method/`, inLanguage: 'uk', areaServed: 'UA',
+  founder: { '@type': 'Organization', '@id': 'https://rodionactive.com/#org', name: 'Rodionactive', url: 'https://rodionactive.com/' }
 };
 const WEBSITE = { '@type': 'WebSite', '@id': `${SITE}/#website`, url: `${SITE}/`, name: NAME, inLanguage: 'uk', publisher: { '@id': `${SITE}/#org` } };
 
