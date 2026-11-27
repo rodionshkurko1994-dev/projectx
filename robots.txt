@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /src/
+Disallow: /tools/
+
+Sitemap: https://projectx.vision/sitemap.xml
+Sitemap: https://projectx.vision/news-sitemap.xml
