@@ -1,0 +1,36 @@
+name: Telegram autopost
+
+on:
+  schedule:
+    - cron: '7 */2 * * *'   # every 2 hours (UTC), at :07 to avoid the busy top of the hour
+  workflow_dispatch:
+    inputs:
+      story:
+        description: 'Номер новини (01–25) для ручного поста; порожньо — за розкладом'
+        required: false
+
+concurrency:
+  group: telegram-autopost
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            data
+            og
+            tools
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Post to @projectx_vision
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: node tools/telegram.mjs ${{ github.event.inputs.story && format('--story={0}', github.event.inputs.story) || '' }}
