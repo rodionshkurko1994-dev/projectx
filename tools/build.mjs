@@ -14,7 +14,7 @@ const rd = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const wr = (p, s) => { const f = path.join(ROOT, p); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s); };
 const exists = p => fs.existsSync(path.join(ROOT, p));
 
-const tpl = rd('src/app.html');
+const tpl = rd('src/app.html').replace('/*@OBJECTS*/', rd('src/objects.js'));
 const index = JSON.parse(rd('data/index.json'));
 const days = index.days.map(d => JSON.parse(rd(`data/${d.date}.json`)));
 const latest = days[0];
@@ -35,11 +35,13 @@ const storyUrl = (d, id) => `${SITE}/news/${d}/${id}/`;
 const dayUrl = d => `${SITE}/day/${d}/`;
 const ogFor = (d, id) => exists(`og/${d}-${id}.jpg`) ? `${SITE}/og/${d}-${id}.jpg` : `${SITE}/og/default.jpg`;
 const isoPub = day => day.published || `${day.date}T21:00:00+02:00`;
+const isoStory = (day, st) => st.time || isoPub(day);
+const isoMod = day => day.updated || isoPub(day);
 
 const ORG = {
   '@type': 'NewsMediaOrganization', '@id': `${SITE}/#org`, name: NAME, alternateName: 'Project X — факт-чекінг дня', url: `${SITE}/`,
   logo: { '@type': 'ImageObject', url: `${SITE}/logo.png`, width: 512, height: 512 },
-  description: 'Щоденна перевірка 25 найпопулярніших новин України з рейтингом довіри.',
+  description: 'Перевірка найважливіших новин України кілька разів на день з рейтингом довіри.',
   publishingPrinciples: `${SITE}/method/`, verificationFactCheckingPolicy: `${SITE}/method/`,
   actionableFeedbackPolicy: `${SITE}/method/`, inLanguage: 'uk', areaServed: 'UA',
   founder: { '@type': 'Organization', '@id': 'https://rodionactive.com/#org', name: 'Rodionactive', url: 'https://rodionactive.com/' }
@@ -86,24 +88,24 @@ for (const day of days) {
   const list = { '@type': 'ItemList', itemListOrder: 'https://schema.org/ItemListOrderDescending', numberOfItems: ss.length,
     itemListElement: ss.map((s, i) => ({ '@type': 'ListItem', position: i + 1, url: storyUrl(d, s.id), name: s.title })) };
   const coll = (url, name) => ({ '@type': 'CollectionPage', '@id': url, url, name, inLanguage: 'uk', isPartOf: { '@id': `${SITE}/#website` },
-    datePublished: isoPub(day), dateModified: isoPub(day), about: 'Перевірка новин України', mainEntity: list });
+    datePublished: isoPub(day), dateModified: isoMod(day), about: 'Перевірка новин України', mainEntity: list });
   const app = PX.dayView(day, isLatest);
   const dayTitle = `Факт-чекінг новин за ${PX.fmt(d)}: ${ss.length} перевірених новин | Project X`;
-  const dayDesc = clip(`${PX.wday(d)}, ${PX.fmt(d)}. ${ss.length} найпопулярніших новин дня з рейтингом довіри, середній ${avg}/100. ${top3}`, 160);
+  const dayDesc = clip(`${PX.wday(d)}, ${PX.fmt(d)}. ${ss.length} новин дня з рейтингом довіри, середній ${avg}/100. ${top3}`, 160);
   wr(`day/${d}/index.html`, page(head({ title: dayTitle, desc: dayDesc, url: dayUrl(d), image: ogFor(d, ss[0].id), imageAlt: ss[0].title,
     jsonld: [coll(dayUrl(d), dayTitle), crumbs([['Головна', `${SITE}/`], ['Архів', `${SITE}/archive/`], [`Новини за ${PX.fmt(d)}`, dayUrl(d)]])] }), app));
-  addUrl(dayUrl(d), isoPub(day), { image: ogFor(d, ss[0].id) });
+  addUrl(dayUrl(d), isoMod(day), { image: ogFor(d, ss[0].id) });
   if (isLatest) {
     const t = `Project X — факт-чекінг новин України щодня`;
-    const desc = clip(`Щодня о 21:00 перевіряємо ${ss.length} найпопулярніших новин України: першоджерела, незалежні підтвердження, цитати й дати. Випуск за ${PX.fmt(d)}: ${top3}`, 160);
+    const desc = clip(`Кожні 3 години перевіряємо найважливіші новини України — сьогодні вже ${ss.length}: першоджерела, незалежні підтвердження, цитати й дати. Випуск за ${PX.fmt(d)}: ${top3}`, 160);
     wr('index.html', page(head({ title: t, desc, url: `${SITE}/`, image: ogFor(d, ss[0].id), imageAlt: ss[0].title,
       jsonld: [coll(`${SITE}/`, t)] }), app));
-    addUrl(`${SITE}/`, isoPub(day), { image: ogFor(d, ss[0].id), changefreq: 'daily', priority: '1.0' });
+    addUrl(`${SITE}/`, isoMod(day), { image: ogFor(d, ss[0].id), changefreq: 'daily', priority: '1.0' });
   }
 
   // ---- story pages ----
   for (const st of ss) {
-    const url = storyUrl(d, st.id), img = ogFor(d, st.id), pub = isoPub(day);
+    const url = storyUrl(d, st.id), img = ogFor(d, st.id), pub = isoStory(day, st);
     const band = PX.bandOf(st.score);
     const title = st.title.length <= 48 ? `${st.title} — перевірка фактів | Project X` : `${st.title} | Project X`;
     const desc = clip(`${band}: ${st.score}/100. ${st.lead}`, 160);
@@ -137,7 +139,7 @@ for (const day of days) {
 }
 
 // ---- archive & method ----
-const lastPub = isoPub(latest);
+const lastPub = isoMod(latest);
 wr('archive/index.html', page(head({ title: 'Архів випусків факт-чекінгу | Project X',
   desc: clip(`Усі щоденні випуски Project X: ${index.days.length} днів перевірених новин України з рейтингом довіри.`, 160), url: `${SITE}/archive/`,
   jsonld: [{ '@type': 'CollectionPage', '@id': `${SITE}/archive/`, url: `${SITE}/archive/`, name: 'Архів новин', inLanguage: 'uk', isPartOf: { '@id': `${SITE}/#website` },
@@ -178,10 +180,10 @@ wr('rss.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <title>${NAME} — ${TAGLINE}</title>
 <link>${SITE}/</link>
 <atom:link href="${SITE}/rss.xml" rel="self" type="application/rss+xml"/>
-<description>Щодня о 21:00 — 25 найпопулярніших новин України з рейтингом довіри.</description>
+<description>Свіжі новини України кожні 3 години з рейтингом довіри.</description>
 <language>uk</language>
 <lastBuildDate>${rfc(lastPub)}</lastBuildDate>
-${items.map(({ day, st }) => `<item><title>${x(st.title)}</title><link>${storyUrl(day.date, st.id)}</link><guid isPermaLink="true">${storyUrl(day.date, st.id)}</guid><pubDate>${rfc(isoPub(day))}</pubDate><category>${x(st.cat)}</category><description>${x(`${PX.bandOf(st.score)} (${st.score}/100). ${st.lead}`)}</description><media:content url="${x(ogFor(day.date, st.id))}" medium="image" width="1200" height="630"/></item>`).join('\n')}
+${items.map(({ day, st }) => `<item><title>${x(st.title)}</title><link>${storyUrl(day.date, st.id)}</link><guid isPermaLink="true">${storyUrl(day.date, st.id)}</guid><pubDate>${rfc(isoStory(day, st))}</pubDate><category>${x(st.cat)}</category><description>${x(`${PX.bandOf(st.score)} (${st.score}/100). ${st.lead}`)}</description><media:content url="${x(ogFor(day.date, st.id))}" medium="image" width="1200" height="630"/></item>`).join('\n')}
 </channel>
 </rss>
 `);

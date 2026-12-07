@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 
 const ROOT = process.cwd();
 const ALL = process.argv.includes('--all');
-const tpl = fs.readFileSync(path.join(ROOT, 'src/app.html'), 'utf8');
+const tpl = fs.readFileSync(path.join(ROOT, 'src/app.html'), 'utf8').replace('/*@OBJECTS*/', fs.readFileSync(path.join(ROOT, 'src/objects.js'), 'utf8'));
 const index = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/index.json'), 'utf8'));
 
 const chrome = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']

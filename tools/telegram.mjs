@@ -1,7 +1,6 @@
 // Project X — autopost one story from the latest issue to the Telegram channel.
 // Run by .github/workflows/telegram.yml every 2 hours. Needs env TELEGRAM_BOT_TOKEN.
-// Stateless: the day's stories are shuffled with the issue date as seed, and each
-// 2-hour slot after publication takes the next story, so nothing repeats within an issue.
+// Stateless: slot = Kyiv hour/2; each slot pseudo-randomly takes a story that is not yet posted today.
 // Options: --dry (print, don't send), --slot=N (force a slot), --story=NN (force a story).
 import fs from 'node:fs';
 
@@ -14,21 +13,35 @@ const DRY = process.argv.includes('--dry');
 
 const index = JSON.parse(fs.readFileSync('data/index.json', 'utf8'));
 const day = JSON.parse(fs.readFileSync(`data/${index.days[0].date}.json`, 'utf8'));
-const pub = Date.parse(day.published || `${day.date}T21:00:00+02:00`);
+const KYIV_OFFSET_H = 2; // slots are counted in Kyiv local time (even hours: 08:05, 10:05, ...)
+const storyTime = st => Date.parse(st.time || day.published || `${day.date}T07:00:00+02:00`);
 
-// seeded shuffle (mulberry32 on a hash of the date)
-let h = 1779033703; for (const c of day.date) h = Math.imul(h ^ c.charCodeAt(0), 3432918353) >>> 0;
-const rnd = () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const order = day.stories.map((s, i) => i);
-for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+// deterministic pseudo-random weight for (date, slot, story)
+const weight = (slot, id) => { let h = 2166136261; for (const c of `${day.date}|${slot}|${id}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; h = Math.imul(h ^ h >>> 15, 2246822507) >>> 0; return h; };
+
+// Stateless no-repeat pick: replay the slots of the day; each slot picks a not-yet-posted
+// story that already existed at that time (pseudo-randomly). When every story was posted, start over.
+function pickFor(targetSlot) {
+  const used = new Set();
+  let chosen = null;
+  for (let slot = 0; slot <= targetSlot; slot++) {
+    const slotEnd = Date.parse(`${day.date}T00:00:00+02:00`) + ((slot + 1) * 2) * 3600e3;
+    let pool = day.stories.filter(s => storyTime(s) <= slotEnd && !used.has(s.id));
+    if (!pool.length) { used.clear(); pool = day.stories.filter(s => storyTime(s) <= slotEnd); }
+    if (!pool.length) pool = day.stories;
+    pool.sort((a, b) => weight(slot, a.id) - weight(slot, b.id));
+    chosen = pool[0]; used.add(chosen.id);
+  }
+  return chosen;
+}
 
 let st;
 if (arg('story')) st = day.stories.find(s => s.id === arg('story'));
 else {
-  const slot = arg('slot') !== undefined ? +arg('slot') : Math.floor((Date.now() - pub) / (SLOT_HOURS * 3600e3));
-  if (slot < 0 || slot >= order.length) { console.log(`slot ${slot}: nothing to post for issue ${day.date}`); process.exit(0); }
-  st = day.stories[order[slot]];
-  console.log(`issue ${day.date}, slot ${slot} → story ${st.id}`);
+  const nowKyiv = new Date(Date.now() + KYIV_OFFSET_H * 3600e3);
+  const slot = arg('slot') !== undefined ? +arg('slot') : Math.floor(nowKyiv.getUTCHours() / 2);
+  st = pickFor(slot);
+  console.log(`issue ${day.date}, slot ${slot} → story ${st && st.id}`);
 }
 if (!st) { console.error('story not found'); process.exit(1); }
 

@@ -186,7 +186,7 @@ footer .by{width:100%}footer .by a{color:var(--ink2);font-weight:600;text-decora
 </div></header>
 <main id="app" class="wrap"><!--APP--></main>
 <footer><div class="wrap">
-  <span>projectx.vision · щодня о 21:00 — 25 найпопулярніших новин доби з рейтингом довіри.</span>
+  <span>projectx.vision · свіжі новини України кожні 3 години з 07:00 до 23:59 — з рейтингом довіри.</span>
   <span>Рейтинг — оцінка методу, а не вирок. Перевіряйте першоджерела.</span>
   <span class="by">Проєкт <a href="https://rodionactive.com/?utm_source=projectx&amp;utm_medium=footer" target="_blank" rel="noopener">Rodionactive</a></span>
 </div></footer>
@@ -212,6 +212,7 @@ const loadDay=async d=>days[d]||(days[d]=await getJSON(`/data/${d}.json`));
 function hash(str){let h=2166136261;for(const c of str){h^=c.codePointAt(0);h=Math.imul(h,16777619);}return h>>>0;}
 function rng(seed){let a=seed;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 
+/*@OBJECTS*/
 /* Cover art: a spider web (the web of sources) with one X in a circle at its hub.
    The hub sits in the upper part so the headline below stays readable.
    Web regularity follows the "consistency" score: messy details → a tattered web. */
@@ -219,7 +220,7 @@ const BGS=['#f1f1ee','#ecece8','#f5f5f2'];
 function coverArt(st){
   const r=rng(hash(String(st.seed)+st.title));const W=640,H=400,f=v=>v.toFixed(1);
   const bg=BGS[Math.floor(r()*3)];
-  const cx=W*(.3+r()*.4),cy=H*(.24+r()*.12);
+  const cx=W*(.3+r()*.4),cy=H*(.27+r()*.07);
   const mess=(100-((st.sub&&st.sub.consistency)||70))/100;
   const N=11+Math.floor(r()*6), R=Math.hypot(W,H);
   const ang=[];const a0=r()*Math.PI*2;
@@ -239,11 +240,11 @@ function coverArt(st){
     }
     web+=`<path d="${d}" stroke-opacity="${f(Math.max(.2,.6-k*.03))}"/>`;
   });
-  // a single X in a circle at the hub of the web
-  const xs=[[cx,cy,15,0,'#0b0b0b',1]];
-  const xg=xs.map(([x,y,s,rot,c,isBig])=>`<g transform="translate(${f(x)} ${f(y)}) rotate(${f(rot)})">${isBig?`<circle r="${f(s*2.05)}" fill="${bg}" stroke="#0b0b0b" stroke-width="2.5"/>`:''}<path d="M-${f(s)} -${f(s)}L${f(s)} ${f(s)}M${f(s)} -${f(s)}L-${f(s)} ${f(s)}" stroke="${c}" stroke-width="${f(Math.max(3,s*(isBig?.36:.3)))}" stroke-linecap="square"/></g>`).join('');
+  // a pre-drawn object (picked by topic) in a circle at the hub of the web
+  const R0=54,key=pickObject(st);
+  const xg=`<g transform="translate(${f(cx)} ${f(cy)})"><circle r="${R0}" fill="${bg}" stroke="#0b0b0b" stroke-width="2.5"/><g transform="scale(.82) translate(-50 -50)">${objectSVG(key)}</g></g>`;
   let dew='';for(let i=0;i<7;i++){const k=Math.floor(r()*rings.length),a=ang[Math.floor(r()*N)];dew+=`<circle cx="${f(cx+Math.cos(a)*rings[k])}" cy="${f(cy+Math.sin(a)*rings[k])}" r="${f(1.6+r()*1.8)}" fill="#0b0b0b" fill-opacity=".5"/>`;}
-  return {bg,svg:`<svg class="web" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><rect width="${W}" height="${H}" fill="${bg}"/><g stroke="#2b2b2b" stroke-width="1" stroke-opacity=".45" fill="none">${spokes}</g><g stroke="#0b0b0b" stroke-width="1.2" fill="none">${web}</g>${dew}${xg}</svg>`};
+  return {bg,svg:`<svg class="web" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><rect width="${W}" height="${H}" fill="${bg}"/><g stroke="#2b2b2b" stroke-width="1" stroke-opacity=".45" fill="none">${spokes}</g><g stroke="#0b0b0b" stroke-width="1.2" fill="none">${web}</g>${dew}${xg}</svg>`,obj:key};
 }
 function cover(st,tag='h2'){
   const {bg,svg}=coverArt(st);
@@ -254,13 +255,14 @@ function ring(score,size=44,dark=false){
   const fg=dark?'#fff':shade(score),track=dark?'#3a3a3a':'#e4e4e0',txt=dark?'#fff':'#0b0b0b';
   return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="Рейтинг довіри ${score} зі 100"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${track}" stroke-width="5"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${fg}" stroke-width="5" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}" stroke-linecap="round" transform="rotate(-90 ${size/2} ${size/2})"/><text x="50%" y="50%" dy=".35em" text-anchor="middle" font-size="${size*.34}" font-weight="800" fill="${txt}" font-family="Onest,sans-serif">${score}</text></svg>`;
 }
+const hm=st=>st.time?String(st.time).slice(11,16):'';
 const surl=(d,id)=>`/news/${d}/${id}/`;
 
 function card(st,d,lead=false){
   return `<a class="card${lead?' lead':''}" href="${surl(d,esc(st.id))}">
     ${cover(st,'h2')}
     <div class="cbody"><p>${esc(st.lead)}</p>
-    <div class="trust">${ring(st.score)}<div><b>${esc(bandOf(st.score))}</b><span>Рейтинг довіри</span></div><span class="no">№ ${esc(st.id)}</span></div></div></a>`;
+    <div class="trust">${ring(st.score)}<div><b>${esc(bandOf(st.score))}</b><span>Рейтинг довіри</span></div><span class="no">${esc(hm(st))}</span></div></div></a>`;
 }
 function sideItem(st,d){
   return `<li><a href="${surl(d,esc(st.id))}"><span class="k">${esc(st.cat)}</span><h3>${esc(st.title)}</h3>${ring(st.score,38)}</a></li>`;
@@ -290,7 +292,7 @@ function dayView(day,isToday){
   const sorted=[...ss].sort((a,b)=>b.score-a.score);
   return `<section class="dayline">
     <h1 class="sr">${isToday?'Факт-чекінг новин дня':'Факт-чекінг новин'} — ${esc(fmt(day.date))}</h1>
-    <div class="dt">${isToday?'Випуск дня':'Архівний випуск'} <span>· ${esc(wday(day.date))}, ${esc(fmt(day.date))} · ${ss.length} новин перевірено</span></div>
+    <div class="dt">${isToday?'Новини дня':'Архів за добу'} <span>· ${esc(wday(day.date))}, ${esc(fmt(day.date))} · ${ss.length} новин перевірено${day.updated?' · оновлено о '+esc(String(day.updated).slice(11,16)):''}</span></div>
     <div class="st"><span><b>${avg}</b>середній рейтинг</span><span><b>${hi}</b>можна довіряти</span><span><b>${low}</b>під сумнівом</span></div>
     <div class="strip" aria-label="Рейтинги всіх новин дня, від найвищого">${sorted.map(s=>`<a href="${surl(day.date,esc(s.id))}" title="${esc(s.score)} — ${esc(s.title)}" style="height:${Math.max(6,s.score)}%;background:${shade(s.score)}"></a>`).join('')}</div>
   </section>
@@ -312,7 +314,7 @@ function storyView(day,st){
   <div class="story">
     <article class="article">
       ${cover(st,'h1')}
-      <div class="meta"><span><b>${esc(st.cat)}</b></span><span>${esc(wday(day.date))}, ${esc(fmt(day.date))}</span><span>Новина № ${esc(st.id)} з ${day.stories.length}</span></div>
+      <div class="meta"><span><b>${esc(st.cat)}</b></span><span>${esc(wday(day.date))}, ${esc(fmt(day.date))}</span>${hm(st)?`<span>Опубліковано о ${esc(hm(st))}</span>`:''}</div>
       <p class="lead-t">${esc(st.lead)}</p>
       <p class="body">${esc(st.summary)}</p>
       <div class="srcs"><h3>Джерела</h3><ul class="src">${st.sources.map(s=>`<li><a href="${safeUrl(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name)}</a></li>`).join('')}</ul></div>
@@ -333,12 +335,12 @@ function storyView(day,st){
 function archiveView(){
   const list=index.days;
   return `<section class="page"><p class="kicker">Усі випуски</p><h1>Архів новин</h1>
-  <p style="color:var(--ink2)">Кожен вечір о 21:00 зʼявляється новий випуск, а попередні переїжджають сюди.</p>
+  <p style="color:var(--ink2)">Новини додаються протягом дня, а кожна доба зберігається тут окремим випуском.</p>
   <ul class="arch">${list.map(d=>`<li><a href="/day/${esc(d.date)}/"><span class="d">${esc(fmt(d.date))}</span><span class="t">${esc(d.top)}</span><span class="m">${esc(d.count)} новин · середній ${esc(d.avg)} · під сумнівом ${esc(d.low)}</span></a></li>`).join('')}</ul></section>`;
 }
 function methodView(){
   return `<section class="page"><p class="kicker">Методологія</p><h1>Як ми перевіряємо новини</h1>
-  <p>Щодня ми відбираємо 25 найобговорюваніших новин доби у великих українських медіа й Telegram-каналах: політика, економіка, технології, світ, суспільство і спорт. Повідомлення про удари та обстріли ми не розбираємо — їх оперативно перевіряють профільні служби, а повторювати ці зведення немає сенсу.</p>
+  <p>Кілька разів на день (з 07:00 до 23:59, кожні три години) ми відбираємо найважливіші й найобговорюваніші новини у великих українських медіа й Telegram-каналах: політика, економіка, технології, світ, суспільство і спорт. Повідомлення про удари та обстріли ми не розбираємо — їх оперативно перевіряють профільні служби, а повторювати ці зведення немає сенсу.</p>
   <h3>Як ми перевіряємо</h3>
   <ol class="steps">
   <li><b>Розбираємо новину на твердження.</b> Окремо перевіряємо кожну цифру, імʼя, дату і цитату, а не новину «загалом».</li>
@@ -375,7 +377,7 @@ async function route(){
   const h=p==='/archive/'?'archive':p==='/method/'?'method':(mm=p.match(/^\/news\/(\d{4}-\d{2}-\d{2})\/(\d{2})\/?$/))?`s-${mm[1]}-${mm[2]}`:(mm=p.match(/^\/day\/(\d{4}-\d{2}-\d{2})\/?$/))?`d-${mm[1]}`:'';
   try{
     if(!index)index=await getJSON('/data/index.json');
-    if(!index.days.length){app.innerHTML='<div class="empty">Перший випуск зʼявиться сьогодні о 21:00.</div>';return;}
+    if(!index.days.length){app.innerHTML='<div class="empty">Перші новини зʼявляться сьогодні з 07:00.</div>';return;}
     const latest=index.days[0].date;
     let m;
     if(h==='archive'){setNav('archive');app.innerHTML=archiveView();}
