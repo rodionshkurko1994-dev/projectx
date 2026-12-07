@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+<url><loc>https://projectx.vision/day/2026-12-08/</loc><lastmod>2026-12-08T00:17:00+02:00</lastmod><image:image><image:loc>https://projectx.vision/og/2026-12-08-01.jpg</image:loc></image:image></url>
+<url><loc>https://projectx.vision/</loc><lastmod>2026-12-08T00:17:00+02:00</lastmod><changefreq>daily</changefreq><priority>1.0</priority><image:image><image:loc>https://projectx.vision/og/2026-12-08-01.jpg</image:loc></image:image></url>
+<url><loc>https://projectx.vision/news/2026-12-08/01/</loc><lastmod>2026-12-08T00:17:00+02:00</lastmod><image:image><image:loc>https://projectx.vision/og/2026-12-08-01.jpg</image:loc></image:image></url>
+<url><loc>https://projectx.vision/news/2026-12-08/02/</loc><lastmod>2026-12-08T00:17:00+02:00</lastmod><image:image><image:loc>https://projectx.vision/og/2026-12-08-02.jpg</image:loc></image:image></url>
+<url><loc>https://projectx.vision/news/2026-12-08/03/</loc><lastmod>2026-12-08T00:17:00+02:00</lastmod><image:image><image:loc>https://projectx.vision/og/2026-12-08-03.jpg</image:loc></image:image></url>
+<url><loc>https://projectx.vision/news/2026-12-08/04/</loc><lastmod>2026-12-08T00:17:00+02:00</lastmod><image:image><image:loc>https://projectx.vision/og/2026-12-08-04.jpg</image:loc></image:image></url>
+<url><loc>https://projectx.vision/news/2026-12-08/05/</loc><lastmod>2026-12-08T00:17:00+02:00</lastmod><image:image><image:loc>https://projectx.vision/og/2026-12-08-05.jpg</image:loc></image:image></url>
 <url><loc>https://projectx.vision/day/2026-11-26/</loc><lastmod>2026-11-26T21:00:00+02:00</lastmod><image:image><image:loc>https://projectx.vision/og/2026-11-26-01.jpg</image:loc></image:image></url>
-<url><loc>https://projectx.vision/</loc><lastmod>2026-11-26T21:00:00+02:00</lastmod><changefreq>daily</changefreq><priority>1.0</priority><image:image><image:loc>https://projectx.vision/og/2026-11-26-01.jpg</image:loc></image:image></url>
 <url><loc>https://projectx.vision/news/2026-11-26/01/</loc><lastmod>2026-11-26T21:00:00+02:00</lastmod><image:image><image:loc>https://projectx.vision/og/2026-11-26-01.jpg</image:loc></image:image></url>
 <url><loc>https://projectx.vision/news/2026-11-26/02/</loc><lastmod>2026-11-26T21:00:00+02:00</lastmod><image:image><image:loc>https://projectx.vision/og/2026-11-26-02.jpg</image:loc></image:image></url>
 <url><loc>https://projectx.vision/news/2026-11-26/03/</loc><lastmod>2026-11-26T21:00:00+02:00</lastmod><image:image><image:loc>https://projectx.vision/og/2026-11-26-03.jpg</image:loc></image:image></url>
@@ -27,6 +33,6 @@
 <url><loc>https://projectx.vision/news/2026-11-26/23/</loc><lastmod>2026-11-26T21:00:00+02:00</lastmod><image:image><image:loc>https://projectx.vision/og/2026-11-26-23.jpg</image:loc></image:image></url>
 <url><loc>https://projectx.vision/news/2026-11-26/24/</loc><lastmod>2026-11-26T21:00:00+02:00</lastmod><image:image><image:loc>https://projectx.vision/og/2026-11-26-24.jpg</image:loc></image:image></url>
 <url><loc>https://projectx.vision/news/2026-11-26/25/</loc><lastmod>2026-11-26T21:00:00+02:00</lastmod><image:image><image:loc>https://projectx.vision/og/2026-11-26-25.jpg</image:loc></image:image></url>
-<url><loc>https://projectx.vision/archive/</loc><lastmod>2026-11-26T21:00:00+02:00</lastmod><changefreq>daily</changefreq></url>
+<url><loc>https://projectx.vision/archive/</loc><lastmod>2026-12-08T00:17:00+02:00</lastmod><changefreq>daily</changefreq></url>
 <url><loc>https://projectx.vision/method/</loc><lastmod>2026-11-27</lastmod><changefreq>monthly</changefreq></url>
 </urlset>
