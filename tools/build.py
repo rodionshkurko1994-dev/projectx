@@ -89,7 +89,7 @@ for s in stories:
         cr = {"kind": "art"}
     if cr["kind"] == "photo":
         lic = f'<a href="{e(cr["license_url"])}" rel="nofollow">{e(cr["license"])}</a>' if cr.get("license_url") else e(cr["license"])
-        caption = f'Фото: <a href="{e(cr["page"])}" rel="nofollow">{e(cr["author"])}</a>, {lic}. Змінено художнім фільтром.'
+        caption = f'Фото: <a href="{e(cr["page"])}" rel="nofollow">{e(cr["author"])}</a>, {lic}. Змінено художнім фільтром{", поширюється під тією ж ліцензією" if "SA" in cr["license"] else ""}.'
     else:
         caption = "Ілюстрація Project X."
     link = lambda l: f'<a href="{e(l["url"])}" target="_blank" rel="noopener nofollow">{e(l["name"])}</a>'
