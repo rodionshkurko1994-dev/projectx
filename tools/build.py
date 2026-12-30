@@ -29,9 +29,22 @@ stories = sorted((s for p in glob.glob("data/*.json") for s in json.load(open(p,
                  key=lambda s: dt.datetime.fromisoformat(s["time"]), reverse=True)
 
 
+def ld_json(obj):
+    return f'\n<script type="application/ld+json">{json.dumps(obj, ensure_ascii=False).replace("<", chr(92) + "u003c")}</script>'
+
+
+ORG = {"@type": "Organization", "name": "Project X", "url": f"{SITE}/",
+       "logo": {"@type": "ImageObject", "url": f"{SITE}/logo.png"}}
+# картинка для поширення головної та службових сторінок (1200x630)
+OG_V = hashlib.sha1(open("og.jpg", "rb").read()).hexdigest()[:8]
+
+
 def page(path, title, desc, body, image=None, active="", head=""):
     url = f"{SITE}/{path}"
-    image = image or f"{SITE}/logo.png"
+    height = 675 if image else 630
+    image = image or f"{SITE}/og.jpg?v={OG_V}"
+    kind = "article" if path.startswith("n/") else "website"
+    robots = "" if "noindex" in head else '<meta name="robots" content="index,follow,max-image-preview:large">'
     nav = "".join(f'<a href="/c/{k}/"{" class=on" if k == active else ""}>{v}</a>' for k, v in CATS.items())
     return f"""<!doctype html>
 <html lang="uk"><head>
@@ -40,8 +53,10 @@ def page(path, title, desc, body, image=None, active="", head=""):
 <link rel="canonical" href="{url}">
 <meta property="og:site_name" content="Project X"><meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}">
-<meta property="og:image" content="{image}"><meta name="twitter:card" content="summary_large_image">
-<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:type" content="{kind}"><meta property="og:locale" content="uk_UA">
+<meta property="og:image" content="{image}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="{height}">
+<meta name="twitter:card" content="summary_large_image">
+{robots}
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="alternate" type="application/rss+xml" title="Project X" href="/rss.xml">
@@ -94,7 +109,9 @@ for d in ("n", "c"):
 
 write("index.html", page("", "Project X — новини з перевіркою фактів",
       "Короткі новини про технології, бізнес, ШІ, політику, війну й суспільство з перевіркою фактів і першоджерелом.",
-      listing(stories[:31]), f"{SITE}/img/{stories[0]['id']}.jpg" if stories else None))
+      "<h1 class=sr>Новини України та світу з перевіркою фактів</h1>" + listing(stories[:31]),
+      head=ld_json({"@context": "https://schema.org", "@graph": [ORG, {"@type": "WebSite", "name": "Project X",
+                    "url": f"{SITE}/", "inLanguage": "uk"}]})))
 for k, v in CATS.items():
     write(f"c/{k}/index.html", page(f"c/{k}/", f"{v} — Project X", f"Новини рубрики «{v}» з перевіркою фактів.",
           f"<h1 class=rubric>{v}</h1>" + listing([s for s in stories if s["cat"] == k][:31]), active=k))
@@ -142,9 +159,14 @@ for s in stories:
 <script src="/static/share.js" defer></script>"""
     ld = {"@context": "https://schema.org", "@type": "NewsArticle", "headline": s["title"], "description": s["lead"],
           "datePublished": s["time"], "image": [f"{SITE}/img/{i}.jpg"], "inLanguage": "uk",
-          "publisher": {"@type": "Organization", "name": "Project X", "url": SITE},
+          "dateModified": s["time"], "mainEntityOfPage": f"{SITE}/n/{i}/", "articleSection": CATS[s["cat"]],
+          "author": ORG, "publisher": ORG,
           "citation": [c["primary"]["url"]] + [l["url"] for l in c.get("sources", [])]}
-    head = f'\n<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False).replace("<", chr(92) + "u003c")}</script>'
+    crumbs = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": n, "name": nm, "item": u} for n, (nm, u) in enumerate(
+            [("Project X", f"{SITE}/"), (CATS[s["cat"]], f"{SITE}/c/{s['cat']}/"), (s["title"], f"{SITE}/n/{i}/")], 1)]}
+    head = (f'\n<meta property="article:published_time" content="{s["time"]}"><meta property="article:section" content="{CATS[s["cat"]]}">'
+            + ld_json(ld) + ld_json(crumbs))
     write(f"n/{i}/index.html", page(f"n/{i}/", f"{s['title']} — Project X", s["lead"], body, f"{SITE}/img/{i}.jpg", s["cat"], head))
 
 about = """<article><h1>Як ми перевіряємо новини</h1>
@@ -160,9 +182,12 @@ write("about/index.html", page("about/", "Як ми перевіряємо — P
 write("404.html", page("404.html", "Сторінку не знайдено — Project X", "Такої сторінки немає.",
       '<p class="empty">Такої сторінки немає. <a href="/">На головну</a></p>', head='<meta name="robots" content="noindex">'))
 
-urls = [f"{SITE}/", f"{SITE}/about/"] + [f"{SITE}/c/{k}/" for k in CATS] + [f"{SITE}/n/{s['id']}/" for s in stories]
+latest = lambda items: items[0]["time"] if items else None
+urls = ([(f"{SITE}/", latest(stories)), (f"{SITE}/about/", None)]
+        + [(f"{SITE}/c/{k}/", latest([s for s in stories if s["cat"] == k])) for k in CATS]
+        + [(f"{SITE}/n/{s['id']}/", s["time"]) for s in stories])
 write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-      + "".join(f"<url><loc>{u}</loc></url>\n" for u in urls) + "</urlset>\n")
+      + "".join(f"<url><loc>{u}</loc>{f'<lastmod>{t}</lastmod>' if t else ''}</url>\n" for u, t in urls) + "</urlset>\n")
 limit = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=2)
 news = "".join(f"<url><loc>{SITE}/n/{s['id']}/</loc><news:news><news:publication><news:name>Project X</news:name><news:language>uk</news:language></news:publication>"
                f"<news:publication_date>{s['time']}</news:publication_date><news:title>{e(s['title'])}</news:title></news:news></url>\n"

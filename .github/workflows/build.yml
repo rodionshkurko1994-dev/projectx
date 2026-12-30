@@ -35,3 +35,17 @@ jobs:
           git commit -m "Збірка сайту"
           for i in 1 2 3; do git push && break; git pull --rebase -X theirs; done
           gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "Pages збереться з наступним пушем"
+      - name: Повідомити пошуковики (IndexNow)
+        continue-on-error: true
+        run: |
+          sleep 120   # дати Pages опублікувати сторінки
+          python3 - <<'PY'
+          import glob, json, urllib.request
+          s = [x for p in glob.glob("data/*.json") for x in json.load(open(p, encoding="utf-8"))["stories"]]
+          s.sort(key=lambda x: x["time"], reverse=True)
+          body = {"host": "projectx.vision", "key": "892c12e3581bf287af167c74449af225",
+                  "urlList": ["https://projectx.vision/"] + [f"https://projectx.vision/n/{x['id']}/" for x in s[:10]]}
+          r = urllib.request.urlopen(urllib.request.Request("https://api.indexnow.org/indexnow",
+              json.dumps(body).encode(), {"Content-Type": "application/json; charset=utf-8"}), timeout=30)
+          print("IndexNow:", r.status)
+          PY
