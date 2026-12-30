@@ -27,9 +27,19 @@
 - Не брати фото поранених, загиблих, полонених, жертв і дітей.
 
 ## Обкладинки (image)
+Дані новини (cover.py робить тимчасову запасну обкладинку):
 - image.art обов'язковий: city, chip, robot, chart, capitol, shield, drone, globe, energy, phone, people, court, train.
-- Фото лише двома шляхами: image.page (стаття president.gov.ua, kmu.gov.ua, rada.gov.ua) або image.commons ("File:...", точна назва зі сторінки Wikimedia Commons, яку знайдено пошуком; фото відповідає темі й людині). Ліцензію перевірить cover.py.
-- Фото з медіа та агентств НЕ брати, навіть із фільтром.
+- Фото лише двома шляхами: image.page (стаття president.gov.ua, kmu.gov.ua, rada.gov.ua) або image.commons ("File:...", точна назва зі сторінки Wikimedia Commons, знайденої пошуком; фото відповідає темі й людині). Ліцензію перевірить cover.py.
+- Фото з медіа та агентств НЕ брати, навіть як основу для ШІ.
+
+Основна обкладинка: ілюстрація з Canva у стилі GTA, після першої збірки.
+1. Відкрий img/<id>.json. Якщо kind "photo" — переробляй саме це фото: upload-asset-from-url https://projectx.vision/img/<id>.jpg, далі generate-image з imageReferences [{"type":"MEDIA","id":...}]. Підпис на сайті скаже, що ілюстрація на основі цього фото, тому малювати з нуля тут не можна. Промпт: "Transform this photo into a semi-realistic digital painting illustration in the style of an open-world crime game loading screen. Keep the exact facial features, expression, pose, clothing and setting from the original image. Thick dark ink outlines, cel-shaded shadows, vibrant warm sunset lighting, high contrast. No added text, no logos, no watermarks."
+2. Інакше — з нуля, сцена за змістом саме цієї новини: "Semi-realistic digital painting in the style of an open-world crime game loading screen: thick dark ink outlines, cel-shaded shadows, vibrant warm sunset lighting, high contrast, detailed background. Scene: ... No text, no lettering, no logos, no watermarks. Wide 16:9." aspectRatio LANDSCAPE_16_9. Фони різні від новини до новини.
+3. Реальних людей з тексту не малювати (лише переробка вільного фото). Жодних текстів і лого GTA. Війна — символічно, без жертв, поранених, полонених.
+4. Переглянь кожну картинку. Переробити (один раз), якщо на ній текст, чужа країна замість України (наприклад, собори чи пам'ятки Росії в новині про Україну), неправильний прапор або щось не за темою.
+5. Дизайн Canva DAHfNN4lRbE ("Project X covers", 15 сторінок): read-design з open_transaction, edit-design-v2 set_background({page_id, media_id}) на сторінках 1..N, commit. Потім export-design УСІХ сторінок: {"type":"jpg","quality":90,"width":1600,"height":900}, _save_result_to_file true. Посилання не передруковувати вручну: python читає їх із збереженого файлу і пише tools/covers-inbox.json {"<id>": url сторінки}.
+6. git add tools/covers-inbox.json, коміт, pull --rebase, push. GitHub Actions забере картинки, запише img/ і прибере файл. Перевір: kind "ai" в img/<id>.json.
+7. Canva недоступна, ліміт або запит дозволу — лишається запасна обкладинка; повідом власника.
 
 ## Формат data/<YYYY-MM-DD>.json (дата за Києвом)
 {"stories":[{"id":"2026-12-30-latynytsia-slug","time":"2026-12-30T12:00:00+02:00","cat":"tech|business|ai|politics|war|society",
@@ -38,4 +48,4 @@
 "image":{"art":"globe","commons":"File:... (необов'язково)","page":"https://... (необов'язково)"}}]}
 
 ## Публікація
-python3 tools/validate.py → git add data → коміт → git pull --rebase → git push в main. Фото, обкладинки й HTML збирає GitHub Actions: комітити лише data/. Згенеровані файли (index.html, n/, c/, img/ тощо) не чіпати.
+python3 tools/validate.py → git add data → коміт → git pull --rebase → git push в main. Фото, обкладинки й HTML збирає GitHub Actions: комітити лише data/ (і tools/covers-inbox.json для обкладинок). Згенеровані файли (index.html, n/, c/, img/ тощо) не чіпати.
