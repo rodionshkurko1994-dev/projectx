@@ -106,7 +106,13 @@ for s in stories:
         cr = json.load(open(f"img/{i}.json", encoding="utf-8"))
     except FileNotFoundError:
         cr = {"kind": "art"}
-    if cr["kind"] == "photo":
+    if cr["kind"] == "ai":
+        caption = "Ілюстрація, створена ШІ."
+        if b := cr.get("base"):
+            lic = f'<a href="{e(b["license_url"])}" rel="nofollow">{e(b["license"])}</a>' if b.get("license_url") else e(b["license"])
+            caption += (f' На основі фото: <a href="{e(b["page"])}" rel="nofollow">{e(b["author"])}</a>, {lic}, зображення змінено'
+                        + (", поширюється під тією ж ліцензією." if "SA" in b["license"] else "."))
+    elif cr["kind"] == "photo":
         lic = f'<a href="{e(cr["license_url"])}" rel="nofollow">{e(cr["license"])}</a>' if cr.get("license_url") else e(cr["license"])
         caption = f'Фото: <a href="{e(cr["page"])}" rel="nofollow">{e(cr["author"])}</a>, {lic}. Змінено художнім фільтром{", поширюється під тією ж ліцензією" if "SA" in cr["license"] else ""}.'
     else:
@@ -149,7 +155,7 @@ about = """<article><h1>Як ми перевіряємо новини</h1>
 <p><strong>Заява однієї сторони.</strong> Є лише твердження учасника подій. Зведення сторін війни ми подаємо тільки так, якщо незалежних підтверджень немає.</p>
 <p>Передрук того самого повідомлення не вважається незалежним підтвердженням.</p>
 <h3>Обкладинки</h3>
-<p>Це фото з вільною ліцензією (із зазначенням автора), змінені художнім фільтром, або власні ілюстрації.</p></article>"""
+<p>Це ілюстрації, створені штучним інтелектом, а не фото з місця подій. Якщо за основу взято фото з вільною ліцензією, під зображенням вказано автора.</p></article>"""
 write("about/index.html", page("about/", "Як ми перевіряємо — Project X", "Методика перевірки фактів Project X.", about))
 write("404.html", page("404.html", "Сторінку не знайдено — Project X", "Такої сторінки немає.",
       '<p class="empty">Такої сторінки немає. <a href="/">На головну</a></p>', head='<meta name="robots" content="noindex">'))

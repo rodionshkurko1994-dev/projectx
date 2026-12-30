@@ -13,7 +13,7 @@
 import glob, hashlib, html, io, json, os, random, re, sys, urllib.parse, urllib.request
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 
 W, H = 1200, 675
 UA = {"User-Agent": "ProjectXBot/1.0 (https://projectx.vision; news cover builder)"}
@@ -254,6 +254,42 @@ def build_one(story, offline):
     return True
 
 
+def ingest():
+    """Обкладинки, згенеровані ШІ в Canva: tools/covers-inbox.json {id новини: URL експорту}."""
+    inbox = "tools/covers-inbox.json"
+    if not os.path.exists(inbox):
+        return
+    with open(inbox, encoding="utf-8") as f:
+        todo = json.load(f)
+    for i, url in list(todo.items()):
+        try:
+            if not re.fullmatch(r"\d{4}-\d\d-\d\d-[a-z0-9-]+", i):
+                raise ValueError("поганий id")
+            u = urllib.parse.urlparse(url)
+            if u.scheme != "https" or u.hostname != "export-download.canva.com":
+                raise ValueError("дозволено лише експорт Canva")
+            with urllib.request.urlopen(url, timeout=60) as r:
+                data = r.read(15_000_000)
+            im = ImageOps.fit(Image.open(io.BytesIO(data)).convert("RGB"), (1200, 675), Image.LANCZOS)
+            try:
+                with open(f"img/{i}.json", encoding="utf-8") as f:
+                    old = json.load(f)
+            except FileNotFoundError:
+                old = {}
+            base = old if old.get("kind") == "photo" else old.get("base")
+            im.save(f"img/{i}.jpg", quality=84, optimize=True, progressive=True)
+            with open(f"img/{i}.json", "w", encoding="utf-8") as f:
+                json.dump({"kind": "ai", **({"base": base} if base else {})}, f, ensure_ascii=False)
+            del todo[i]
+        except Exception as e:  # лишаємо в черзі, щоб було видно, що не вийшло
+            print(f"::warning::{i}: обкладинку з Canva не взято ({type(e).__name__}: {e})", file=sys.stderr)
+    if todo:
+        with open(inbox, "w", encoding="utf-8") as f:
+            json.dump(todo, f, indent=1)
+    else:
+        os.remove(inbox)
+
+
 def pending(i):
     try:
         with open(f"img/{i}.json", encoding="utf-8") as f:
@@ -269,3 +305,5 @@ if __name__ == "__main__":
             if not os.path.exists(f"img/{s['id']}.jpg") or (not offline and pending(s["id"])):
                 n += build_one(s, offline)
     print(f"обкладинок створено: {n}")
+    if not offline:
+        ingest()
